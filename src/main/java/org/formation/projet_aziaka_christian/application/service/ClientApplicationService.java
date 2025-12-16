@@ -1,8 +1,9 @@
 package org.formation.projet_aziaka_christian.application.service;
 
 import lombok.RequiredArgsConstructor;
-import org.formation.projet_aziaka_christian.application.port.in.ClientUseCase;
-import org.formation.projet_aziaka_christian.application.port.out.ClientPersistencePort;
+import org.formation.projet_aziaka_christian.domain.exception.DomainException;
+import org.formation.projet_aziaka_christian.domain.port.in.ClientUseCase;
+import org.formation.projet_aziaka_christian.domain.port.out.ClientPersistencePort;
 import org.formation.projet_aziaka_christian.domain.model.Account;
 import org.formation.projet_aziaka_christian.domain.model.Client;
 import org.springframework.stereotype.Service;
@@ -23,7 +24,7 @@ public class ClientApplicationService implements ClientUseCase {
     @Override
     public Client findById(Long id) {
         return clientPersistencePort.findById(id)
-                .orElseThrow(() -> new RuntimeException("Client not found with id: " + id));
+                .orElseThrow(() -> new DomainException("Client not found with id: " + id));
     }
 
     @Override
@@ -33,7 +34,7 @@ public class ClientApplicationService implements ClientUseCase {
             for (Client c : all) {
                 if (c.getLastName().equalsIgnoreCase(client.getLastName())
                         && c.getFirstName().equalsIgnoreCase(client.getFirstName())) {
-                    throw new RuntimeException("Client already exists : "
+                    throw new DomainException("Client already exists : "
                             + client.getFirstName() + " " + client.getLastName());
                 }
             }
@@ -46,11 +47,11 @@ public class ClientApplicationService implements ClientUseCase {
     @Override
     public void deleteById(Long id) {
         Client client = clientPersistencePort.findById(id)
-                .orElseThrow(() -> new RuntimeException("Client not found with id: " + id));
+                .orElseThrow(() -> new DomainException("Client not found with id: " + id));
 
         for (Account account : client.getAccounts()) {
             if (account.getBalance().doubleValue() != 0) {
-                throw new RuntimeException("Cannot delete client: account " + account.getAccountNumber()
+                throw new DomainException("Cannot delete client: account " + account.getAccountNumber()
                         + " has non-zero balance");
             }
         }

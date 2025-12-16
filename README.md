@@ -8,25 +8,24 @@
 
 Le projet suit désormais une architecture **hexagonale** organisée autour des ports et adaptateurs.
 
-### ⚫ Domaine (`domain.model`)
-Entités JPA représentant le cœur métier (`Client`, `Advisor`, `Account`, `AccountType`).
+### ⚫ Domaine (`domain`)
+- `model` : entités JPA (`Client`, `Advisor`, `Account`, `AccountType`).
+- `port.in` : interfaces exposant les cas d’usage (`ClientUseCase`, `AdvisorUseCase`, `AccountUseCase`, `AuditUseCase`).
+- `port.out` : abstractions de la persistance (`ClientPersistencePort`, `AdvisorPersistencePort`, `AccountPersistencePort`).
+- `exception` : exceptions métier communes (`DomainException`).
 
-### 🟣 Ports entrants (`application.port.in`)
-Interfaces exposant les cas d’usage : `ClientUseCase`, `AdvisorUseCase`, `AccountUseCase`, `AuditUseCase`.
-
-### 🔵 Services applicatifs (`application.service`)
-Implémentations des ports entrants qui portent les règles métier et orchestrent les interactions :
+### 🔵 Application (`application/service`)
+Services applicatifs implémentant les ports entrants et orchestrant les règles métier :
 `ClientApplicationService`, `AdvisorApplicationService`, `AccountApplicationService`, `AuditApplicationService`.
 
-### 🟠 Ports sortants (`application.port.out`)
-Abstractions de la persistance : `ClientPersistencePort`, `AdvisorPersistencePort`, `AccountPersistencePort`.
+### 🟣 Adaptateurs entrants (`adapter/in/web`)
+- `controller` : REST controllers exposés.
+- `dto` & `mapper` : objets de transport et convertisseurs dédiés au web.
+- `exception` : espace prévu pour les erreurs spécifiques au web (actuellement vide).
 
-### 🟡 Adaptateurs d’infrastructure
-- **Persistence** (`infrastructure.persistence.*`) : adaptateurs JPA (`*PersistenceAdapter`) s’appuyant sur les repositories Spring Data (`*JpaRepository`).
-- **Web** (`infrastructure.web`) : contrôleurs REST injectant uniquement les ports entrants.
-
-### 🟨 DTO & Mappers (`application.dto`, `application.mapper`)
-`ClientDTO`, `AdvisorDTO`, `AccountDTO` et leurs mappers associés pour découpler l’API REST du modèle de domaine.
+### 🟡 Adaptateurs sortants (`adapter/out/persistence`)
+- `persistence` : implémentations des ports sortants (`*PersistenceAdapter`).
+- `persistence/jpa` : repositories Spring Data réellement connectés à la base.
 
 ### 🟪 Technologies utilisées
 - Spring Boot 3.5.8

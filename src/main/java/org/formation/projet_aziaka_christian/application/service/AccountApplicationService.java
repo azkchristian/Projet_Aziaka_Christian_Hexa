@@ -1,9 +1,10 @@
 package org.formation.projet_aziaka_christian.application.service;
 
 import lombok.RequiredArgsConstructor;
-import org.formation.projet_aziaka_christian.application.port.in.AccountUseCase;
-import org.formation.projet_aziaka_christian.application.port.out.AccountPersistencePort;
-import org.formation.projet_aziaka_christian.application.port.out.ClientPersistencePort;
+import org.formation.projet_aziaka_christian.domain.exception.DomainException;
+import org.formation.projet_aziaka_christian.domain.port.in.AccountUseCase;
+import org.formation.projet_aziaka_christian.domain.port.out.AccountPersistencePort;
+import org.formation.projet_aziaka_christian.domain.port.out.ClientPersistencePort;
 import org.formation.projet_aziaka_christian.domain.model.Account;
 import org.formation.projet_aziaka_christian.domain.model.AccountType;
 import org.formation.projet_aziaka_christian.domain.model.Client;
@@ -30,11 +31,11 @@ public class AccountApplicationService implements AccountUseCase {
     public Account createAccount(Long clientId, Account account) {
         Account existing = accountPersistencePort.findByAccountNumber(account.getAccountNumber());
         if (existing != null) {
-            throw new RuntimeException("Account number already exists: " + account.getAccountNumber());
+            throw new DomainException("Account number already exists: " + account.getAccountNumber());
         }
 
         Client client = clientPersistencePort.findById(clientId)
-                .orElseThrow(() -> new RuntimeException("Client not found with id: " + clientId));
+                .orElseThrow(() -> new DomainException("Client not found with id: " + clientId));
 
         if (account.getType() == AccountType.CURRENT) {
             account.setOverdraftLimit(BigDecimal.valueOf(1000));
@@ -54,7 +55,7 @@ public class AccountApplicationService implements AccountUseCase {
     @Override
     public Account credit(Long accountId, double amount) {
         Account account = accountPersistencePort.findById(accountId)
-                .orElseThrow(() -> new RuntimeException("No accoutn with ID: " + accountId));
+                .orElseThrow(() -> new DomainException("No accoutn with ID: " + accountId));
 
         account.setBalance(account.getBalance().add(BigDecimal.valueOf(amount)));
         return accountPersistencePort.save(account);
@@ -63,7 +64,7 @@ public class AccountApplicationService implements AccountUseCase {
     @Override
     public Account debit(Long accountId, double amount) {
         Account account = accountPersistencePort.findById(accountId)
-                .orElseThrow(() -> new RuntimeException("Account not found with id: " + accountId));
+                .orElseThrow(() -> new DomainException("Account not found with id: " + accountId));
 
         double balance = account.getBalance().doubleValue();
         double newBalance = balance - amount;
@@ -74,40 +75,40 @@ public class AccountApplicationService implements AccountUseCase {
                 overdraft = account.getOverdraftLimit().doubleValue();
             }
 
-            if (newBalance < -overdraft) {
-                throw new RuntimeException("Overdraft limit exceeded for account: " + accountId);
-            }
+                if (newBalance < -overdraft) {
+                    throw new DomainException("Overdraft limit exceeded for account: " + accountId);
+                }
 
             account.setBalance(BigDecimal.valueOf(newBalance));
             return accountPersistencePort.save(account);
         } else if (account.getType() == AccountType.SAVINGS) {
-            if (newBalance < 0) {
-                throw new RuntimeException("Savings accounts cannot go negative: " + accountId);
-            }
+                if (newBalance < 0) {
+                    throw new DomainException("Savings accounts cannot go negative: " + accountId);
+                }
 
             account.setBalance(BigDecimal.valueOf(newBalance));
             return accountPersistencePort.save(account);
         }
 
-        throw new RuntimeException("Unknown account type for account: " + accountId);
+        throw new DomainException("Unknown account type for account: " + accountId);
     }
 
     @Override
     public Account advisorTransfer(Long advisorId, Long fromId, Long toId, double amount) {
         Account from = accountPersistencePort.findById(fromId)
-                .orElseThrow(() -> new RuntimeException("Account not found: " + fromId));
+                .orElseThrow(() -> new DomainException("Account not found: " + fromId));
 
         Account to = accountPersistencePort.findById(toId)
-                .orElseThrow(() -> new RuntimeException("Account not found: " + toId));
+                .orElseThrow(() -> new DomainException("Account not found: " + toId));
 
         if (from.getClient().getAdvisor() == null ||
                 !from.getClient().getAdvisor().getId().equals(advisorId)) {
-            throw new RuntimeException("Advisor not allowed for this source account");
+            throw new DomainException("Advisor not allowed for this source account");
         }
 
         if (to.getClient().getAdvisor() == null ||
                 !to.getClient().getAdvisor().getId().equals(advisorId)) {
-            throw new RuntimeException("Advisor not allowed for this target account");
+            throw new DomainException("Advisor not allowed for this target account");
         }
 
         debit(fromId, amount);
@@ -117,7 +118,7 @@ public class AccountApplicationService implements AccountUseCase {
     @Override
     public List<Account> getAccountsByClientId(Long clientId) {
         Client client = clientPersistencePort.findById(clientId)
-                .orElseThrow(() -> new RuntimeException("No client with ID:" + clientId));
+                .orElseThrow(() -> new DomainException("No client with ID:" + clientId));
         return client.getAccounts();
     }
 
@@ -134,28 +135,28 @@ public class AccountApplicationService implements AccountUseCase {
     @Override
     public Account transfer(Long transfererId, Long receiverId, double amount) {
         if (transfererId.equals(receiverId)) {
-            throw new RuntimeException("Cannot transfer balance to the same account");
+            throw new DomainException("Cannot transfer balance to the same account");
         }
 
         Account transferer = accountPersistencePort.findById(transfererId)
-                .orElseThrow(() -> new RuntimeException("Account not found with id: " + transfererId));
+                .orElseThrow(() -> new DomainException("Account not found with id: " + transfererId));
 
         Account receiver = accountPersistencePort.findById(receiverId)
-                .orElseThrow(() -> new RuntimeException("Account not found with id: " + receiverId));
+                .orElseThrow(() -> new DomainException("Account not found with id: " + receiverId));
 
         double sourceBalance = transferer.getBalance().doubleValue();
         double newBalance = sourceBalance - amount;
 
         if (transferer.getType() == AccountType.CURRENT) {
             double overdraft = transferer.getOverdraftLimit().doubleValue();
-            if (newBalance < -overdraft) {
-                throw new RuntimeException("Overdraft limit exceeded for account: " + transfererId);
-            }
+                if (newBalance < -overdraft) {
+                    throw new DomainException("Overdraft limit exceeded for account: " + transfererId);
+                }
             transferer.setBalance(BigDecimal.valueOf(newBalance));
         } else if (transferer.getType() == AccountType.SAVINGS) {
-            if (newBalance < 0) {
-                throw new RuntimeException("Savings accounts cannot go negative: " + transfererId);
-            }
+                if (newBalance < 0) {
+                    throw new DomainException("Savings accounts cannot go negative: " + transfererId);
+                }
             transferer.setBalance(BigDecimal.valueOf(newBalance));
         }
 

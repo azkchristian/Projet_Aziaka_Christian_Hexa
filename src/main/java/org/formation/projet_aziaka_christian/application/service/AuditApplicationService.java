@@ -1,8 +1,8 @@
 package org.formation.projet_aziaka_christian.application.service;
 
 import lombok.RequiredArgsConstructor;
-import org.formation.projet_aziaka_christian.application.port.in.AuditUseCase;
-import org.formation.projet_aziaka_christian.application.port.out.AccountPersistencePort;
+import org.formation.projet_aziaka_christian.domain.port.in.AuditUseCase;
+import org.formation.projet_aziaka_christian.domain.port.out.AccountPersistencePort;
 import org.formation.projet_aziaka_christian.domain.model.Account;
 import org.springframework.stereotype.Service;
 
